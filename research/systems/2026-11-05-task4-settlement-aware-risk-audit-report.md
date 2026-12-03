@@ -1,6 +1,6 @@
 # Task 4 completion report: settlement-aware portfolio risk audit
 
-Date: 2026-11-05. Status: implemented and validated locally. The user subsequently authorized including this extension in the reviewed local settlement/evaluation integration commit; see [the commit review](../sessions/cb3ba092-6af2-4fde-95e9-d9a0b149ac9f.md). No push was requested.
+Date: 2026-11-05. Initial delivery status: implemented and validated locally, not yet committed or pushed. The later review and publication are recorded in the integration update below and the [review session](../sessions/f807c76c-b6e8-4e65-baa6-7e4a5eb9891b.md).
 
 The portfolio risk audit now reconciles integrated final-session settlement events and the settled portfolio state. It preserves the final BAR_CLOSE checkpoint, adds terminal SETTLEMENT checkpoints, and separates pre-settlement positions, settlement adjustments, charges and remaining portfolio exposure. This is an isolated audit extension with no dependency on Task 3 trial evaluation.
 
@@ -73,4 +73,14 @@ New reports use audit schema version 2. Version 1 artifacts retain integrity-onl
 
 This remains an offline diagnostic. Caller settlement values, exercise/turnover declarations, tariff completeness and source authenticity are not independently verified. Margin amounts are proxies, and zero position exposure does not certify release of actual collateral. No broker connection, live-risk certification, strategy-performance conclusion or hosted CI result is claimed.
 
-Task 4 changes remain local. Existing evaluation, settlement and concurrent risk-gateway work was preserved. Session record: [034ff2e1-e7d6-4a04-a6a6-6cd1e5423faf](../sessions/034ff2e1-e7d6-4a04-a6a6-6cd1e5423faf.md).
+At the time of the initial report, Task 4 changes remained local. Existing evaluation, settlement and concurrent risk-gateway work was preserved. Original implementation session: [034ff2e1-e7d6-4a04-a6a6-6cd1e5423faf](../sessions/034ff2e1-e7d6-4a04-a6a6-6cd1e5423faf.md). Subsequent review and publication: [f807c76c-b6e8-4e65-baa6-7e4a5eb9891b](../sessions/f807c76c-b6e8-4e65-baa6-7e4a5eb9891b.md).
+
+## Independent review and integration update — 2026-11-05
+
+The initial status above describes the delivery before review. The change was reviewed in an isolated worktree, rebased onto the then-current `origin/main` (`aabb532`), and pushed as commit `722f8551e4f0ec8e2b93718e341cf67ab014be09` to GitHub `main`. The original checkout and the separate G2 source-research package were left untouched.
+
+After rebasing, JDK 21 focused validation passed again: **79 portfolio risk-audit checks and 274 settlement-risk checks**; portfolio replay, execution-cost schedule, artifact verifier v3, signed portfolio settlement, accounting, standalone settlement-audit (88 checks), and portfolio trial-evaluation (114 checks) regressions also passed. These runners compiled the Java sources. No clean production JAR build or hosted CI run was performed during this review.
+
+The audit remains an offline diagnostic. Settlement and cost inputs are caller supplied and unauthenticated, margin remains caller supplied proxies, and this work does not close G2 or establish live risk, account collateral release, source rights, or trading readiness.
+
+The same audit implementation was also retained in local commit `c1ed5c6` alongside the settlement-aware evaluator and UTF-8 follow-up; see [the local commit review](../sessions/cb3ba092-6af2-4fde-95e9-d9a0b149ac9f.md). The published implementation and review evidence above remain unchanged.

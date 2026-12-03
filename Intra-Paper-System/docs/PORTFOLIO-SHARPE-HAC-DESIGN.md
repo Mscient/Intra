@@ -1,6 +1,6 @@
 # Portfolio Sharpe HAC diagnostic: method extraction and decisions
 
-Status: **DESIGN ONLY; protocol decisions pending; implementation not started.**
+Status: **HISTORICAL DESIGN NOTE; superseded by the approved, implemented, and synthetic-qualified [protocol](PORTFOLIO-SHARPE-HAC-PROTOCOL.md).**
 Recorded 2026-11-06 before implementation or inspection of real financial outcomes.
 This local note does not establish independently anchored preregistration.
 

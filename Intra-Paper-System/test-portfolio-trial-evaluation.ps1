@@ -8,8 +8,17 @@ if (-not $javac -or -not (Test-Path -LiteralPath $javac) -or -not (Test-Path -Li
 }
 $compilerVersion = (& $javac -version 2>&1 | Out-String).Trim()
 if ($compilerVersion -notmatch '^javac 21(?:\.|$)') { throw "Expected JDK 21, found: $compilerVersion" }
+$protocolText = [System.IO.File]::ReadAllText((Join-Path $projectRoot 'docs\PORTFOLIO-SHARPE-HAC-PROTOCOL.md'),
+    [System.Text.Encoding]::UTF8).Replace("`r`n", "`n").Replace("`r", "`n")
+$protocolBytes = [System.Text.UTF8Encoding]::new($false).GetBytes($protocolText)
+$hasher = [System.Security.Cryptography.SHA256]::Create()
+try { $protocolHash = [Convert]::ToHexString($hasher.ComputeHash($protocolBytes)).ToLowerInvariant() }
+finally { $hasher.Dispose() }
+if ($protocolHash -ne 'e7f00ce87640c69743779ee580b8eab81725ef34054a056330ae6d1757ead06b') {
+    throw "Portfolio Sharpe HAC protocol bytes do not match the implementation pin: $protocolHash"
+}
 
-$testRoot = [System.IO.Path]::GetFullPath((Join-Path $projectRoot 'build\portfolio-trial-evaluation-tests'))
+$testRoot = [System.IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Intra-Paper-System\portfolio-trial-evaluation-tests'))
 New-Item -ItemType Directory -Force -Path $testRoot | Out-Null
 $testRootItem = Get-Item -LiteralPath $testRoot -Force
 if (($testRootItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
@@ -29,26 +38,27 @@ try {
         ForEach-Object { $_.FullName })
     $testSources = @(
         (Join-Path $projectRoot 'src\test\java\com\mscient\intrapaper\evaluation\portfolio\PortfolioTrialEvaluationTest.java'),
-        (Join-Path $projectRoot 'src\test\java\com\mscient\intrapaper\evaluation\portfolio\PortfolioHoldoutReleaseTest.java'),
+        (Join-Path $projectRoot 'src\test\java\com\mscient\intrapaper\evaluation\portfolio\PortfolioSharpeHacTest.java'),
         (Join-Path $projectRoot 'src\test\java\com\mscient\intrapaper\simulation\portfolio\PortfolioReplayEngineTest.java'),
         (Join-Path $projectRoot 'src\test\java\com\mscient\intrapaper\simulation\portfolio\PortfolioExecutionCostScheduleTest.java'),
         (Join-Path $projectRoot 'src\test\java\com\mscient\intrapaper\simulation\portfolio\PortfolioReplayArtifactVerifierTest.java'),
         (Join-Path $projectRoot 'src\test\java\com\mscient\intrapaper\simulation\portfolio\PortfolioSettlementFixtures.java')
     )
-    & $javac --release 21 -encoding UTF-8 -d $mainClasses @mainSources
+    $sourceArguments = Join-Path $runRoot 'javac-sources.args'
+    [IO.File]::WriteAllLines($sourceArguments, [string[]]@($mainSources | Sort-Object | ForEach-Object { '"' + $_.Replace('\', '/') + '"' }), [Text.UTF8Encoding]::new($false))
+    & $javac --release 21 -encoding UTF-8 -d $mainClasses ('@' + $sourceArguments)
     if ($LASTEXITCODE -ne 0) { throw "Production compilation failed with exit code $LASTEXITCODE" }
     & $javac --release 21 -encoding UTF-8 -cp $mainClasses -d $testClasses @testSources
     if ($LASTEXITCODE -ne 0) { throw "Focused check compilation failed with exit code $LASTEXITCODE" }
     $testNames = @(
         'com.mscient.intrapaper.evaluation.portfolio.PortfolioTrialEvaluationTest',
-        'com.mscient.intrapaper.evaluation.portfolio.PortfolioHoldoutReleaseTest',
+        'com.mscient.intrapaper.evaluation.portfolio.PortfolioSharpeHacTest',
         'com.mscient.intrapaper.simulation.portfolio.PortfolioReplayEngineTest',
         'com.mscient.intrapaper.simulation.portfolio.PortfolioExecutionCostScheduleTest',
         'com.mscient.intrapaper.simulation.portfolio.PortfolioReplayArtifactVerifierTest'
     )
     foreach ($testName in $testNames) {
-        $testArgument = if ($testName -eq 'com.mscient.intrapaper.evaluation.portfolio.PortfolioHoldoutReleaseTest') { $runRoot } else { $projectRoot }
-        & $java -cp "$mainClasses;$testClasses" $testName $testArgument
+        & $java -cp "$mainClasses;$testClasses" $testName $projectRoot
         if ($LASTEXITCODE -ne 0) { throw "$testName failed with exit code $LASTEXITCODE" }
     }
 } finally {

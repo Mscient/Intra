@@ -1,6 +1,6 @@
 # Synthetic daily operations evidence fixtures
 
-Every file here is synthetic, caller-supplied diagnostic evidence. No broker, feed, account, credentials, licensed market data or actual operating session was used. Times and values are fixed. The windows are three-minute synthetic intervals, not complete exchange sessions. These fixtures rehearse the checker and evidence workflow; they do not close G4.
+Every file here is synthetic, caller-supplied diagnostic evidence. No broker, feed, account, credentials, licensed market data or actual operating session was used. Times and values are fixed. These fixtures rehearse the checker and evidence workflow; they do not close G4.
 
 | Bundle | Expected report | Trigger |
 |---|---|---|
@@ -9,7 +9,7 @@ Every file here is synthetic, caller-supplied diagnostic evidence. No broker, fe
 | [missing-acknowledgements](missing-acknowledgements/session-evidence.json) | INCOMPLETE | Required session-close acknowledgement is absent. |
 | [open-positions](open-positions/session-evidence.json) | FAIL | One filled unit remains open at session end. |
 | [unmatched-events](unmatched-events/session-evidence.json) | FAIL | A risk fill references an execution absent from the complete execution ledger. |
-| [hash-tampering](hash-tampering/session-evidence.json) | FAIL | Output whitespace was appended after recording its expected SHA-256; original/replayed bytes also differ. The deliberate mismatch must remain in this fixture. |
+| [hash-tampering](hash-tampering/session-evidence.json) | FAIL | The output net P&L was changed after recording its expected SHA-256; original/replayed bytes also differ. The deliberate mismatch must remain in this fixture. |
 | [halted-session](halted-session/session-evidence.json) | PASS | Stale input blocks risk, references an acknowledged incident/stop, binds a gateway halt, and closes flat with HALT_AUTHORITY review. |
 | [settled-session](settled-session/session-evidence.json) | PASS | A signed position closes through an explicit synthetic settlement event with sourced, dated charge lines. |
 | [missing-settlement-costs](missing-settlement-costs/session-evidence.json) | INCOMPLETE | One required settlement charge component is absent; no zero fee is inferred. |

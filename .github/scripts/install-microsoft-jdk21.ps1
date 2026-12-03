@@ -1,13 +1,34 @@
-param(
-    [string]$InstallRoot = (Join-Path $env:RUNNER_TEMP 'intra-paper-jdk')
-)
+param([string]$InstallRoot)
 $ErrorActionPreference = 'Stop'
+$temporaryRoot = if ([string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) {
+    [System.IO.Path]::GetTempPath()
+} else { $env:RUNNER_TEMP }
+if ([string]::IsNullOrWhiteSpace($InstallRoot)) {
+    $InstallRoot = Join-Path $temporaryRoot 'intra-paper-jdk'
+}
 # Microsoft Windows x64 LTS archive and its published SHA-256, pinned together.
 # Source: https://learn.microsoft.com/en-us/java/openjdk/download
 $version = '21.0.13.0.2'
 $expectedHash = 'c5706a9cf482ef1a0622a86eea5b13d557b07f04554572af061e2d02b58c0f99'
 $archiveUrl = "https://aka.ms/download-jdk/microsoft-jdk-$version-windows-x64.zip"
 $InstallRoot = [System.IO.Path]::GetFullPath($InstallRoot)
+$temporaryPrefix = [System.IO.Path]::GetFullPath($temporaryRoot).TrimEnd('\', '/') + '\'
+if (-not $InstallRoot.StartsWith($temporaryPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw 'InstallRoot must be a child directory of the runner/system temporary root.'
+}
+$ancestor = $InstallRoot
+while ($ancestor) {
+    $item = Get-Item -LiteralPath $ancestor -Force -ErrorAction SilentlyContinue
+    if ($item -and ((-not $item.PSIsContainer) -or
+        ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)) {
+        throw 'InstallRoot and its existing ancestors must be ordinary directories, not reparse points.'
+    }
+    $ancestor = [System.IO.Path]::GetDirectoryName($ancestor)
+}
+if ((Test-Path -LiteralPath $InstallRoot) -and
+    @(Get-ChildItem -LiteralPath $InstallRoot -Force).Count -ne 0) {
+    throw 'InstallRoot must be absent or empty; existing installation files will not be overwritten.'
+}
 New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
 $log = Join-Path $InstallRoot 'install.log'
 @("JDK_VERSION=$version", "ARCHIVE_URL=$archiveUrl", "EXPECTED_SHA256=$expectedHash") |

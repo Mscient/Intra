@@ -252,7 +252,6 @@ public final class RiskGatewayProcessTest {
 
     private static int child(String[] args) throws Exception {
         String mode = args[0];
-        System.out.println("CHILD_STARTED pid=" + ProcessHandle.current().pid() + " mode=" + mode);
         Path dir = Path.of(args[1]);
         Path journal = journal(dir);
         switch (mode) {
@@ -432,7 +431,7 @@ public final class RiskGatewayProcessTest {
 
     private static void finish(Worker worker, int expected) throws Exception {
         if (!worker.process().waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
-            throw new AssertionError("Child timeout: " + diagnostics(worker));
+            throw new AssertionError("Child timeout: " + worker.log() + "\n" + Files.readString(worker.log()));
         }
         eq(expected, worker.process().exitValue(), "child status: " + worker.log() + "\n" + Files.readString(worker.log()));
     }
@@ -446,32 +445,10 @@ public final class RiskGatewayProcessTest {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
         while (!Files.exists(worker.dir().resolve(marker))) {
             if (!worker.process().isAlive() || System.nanoTime() >= deadline) {
-                throw new AssertionError("Child failed to reach " + marker + ": " + diagnostics(worker));
+                throw new AssertionError("Child failed to reach " + marker + ": " + worker.log() + "\n" + Files.readString(worker.log()));
             }
             Thread.sleep(10); // Poll IPC, never select a winner or kill point by elapsed time.
         }
-    }
-
-    /** Collect evidence on timeout without changing the ownership assertion or retrying a failed case. */
-    private static String diagnostics(Worker worker) throws Exception {
-        Path dump = worker.log().resolveSibling(worker.log().getFileName() + ".threads");
-        String binary = System.getProperty("os.name").startsWith("Windows") ? "jcmd.exe" : "jcmd";
-        String attachment;
-        try {
-            Process probe = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", binary).toString(),
-                    Long.toString(worker.process().pid()), "Thread.print")
-                    .redirectErrorStream(true).redirectOutput(dump.toFile()).start();
-            CHILDREN.add(probe);
-            if (!probe.waitFor(5, TimeUnit.SECONDS)) {
-                probe.destroyForcibly();
-                probe.waitFor(5, TimeUnit.SECONDS);
-                attachment = "thread diagnostic timed out";
-            } else attachment = "thread diagnostic exit=" + probe.exitValue();
-        } catch (IOException unavailable) {
-            attachment = "thread diagnostic unavailable: " + unavailable.getMessage();
-        }
-        return worker.log() + " pid=" + worker.process().pid() + " alive=" + worker.process().isAlive()
-                + " " + attachment + " dump=" + dump + "\n" + Files.readString(worker.log());
     }
 
     private static void kill(Worker worker) throws Exception {

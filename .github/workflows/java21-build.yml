@@ -17,7 +17,7 @@ concurrency:
 jobs:
   offline-validation:
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 45
     defaults:
       run:
         shell: pwsh
@@ -31,12 +31,7 @@ jobs:
         run: |
           .\.github\scripts\install-microsoft-jdk21.ps1
 
-      - name: Install offline test launcher
-        uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-
-      - name: Run all offline suites against JAR and verify commit
+      - name: Run offline suites including G5, build JAR, and verify commit
         id: validate
         run: |
           .\.github\scripts\test-offline-ci.ps1 `
@@ -59,6 +54,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: intra-paper-system-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/intra-paper-ci/intra-paper-system.jar
+          path: ${{ runner.temp }}/intra-paper-ci/package/intra-paper-system.jar
           if-no-files-found: error
           retention-days: 14

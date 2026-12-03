@@ -26,7 +26,6 @@ $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
 # Focused source tests; optionally run existing relevant suites and packaged checks.
 .\test-daily-ops-evidence.ps1
 .\test-daily-ops-evidence.ps1 -RunRelevantChecks
-.\test-daily-ops-evidence.ps1 -BuildPackage
 .\test-daily-ops-evidence.ps1 -JarPath $jar
 ```
 
@@ -66,10 +65,6 @@ INPUT artifacts are JSON objects with `complete`, `expected_observation_count`, 
 
 Artifact files are read once and hashed from the same byte snapshot used for parsing/comparison. Paths cannot be absolute, contain traversal or backslashes, alias the bundle, use symbolic links, or resolve outside the bundle directory. There are at most 256 artifact declarations and 16 MiB per file. Only declared artifacts are consumed; unrelated files are not proof of a completed check. Caller-array order is preserved, object keys are sorted, and reports contain no checker clock, random ID, absolute location, or file metadata. Identical bytes and paths within a relocated bundle produce byte-identical reports. Fixture JSON is pinned to LF using local `.gitattributes` so Git checkout does not change its recorded hashes.
 
-Original and replayed artifacts must be physically distinct; case aliases and hard links fail. A reservation must use an active window and cannot bypass a newer pause/halt observation in its complete window timeline. A partial or untimestamped timeline leaves the latest gate unknown. Unknown window boundaries also leave aggregate coverage unknown, rather than inventing a coverage gap.
-
-Pre-session review follows its individual checks, starting reconciliation follows its starting snapshot, gateway review follows its ending snapshot, and closing review follows run-completion evidence. Closing/reconciliation acknowledgements follow cost review; session close also follows incident/stop register review. Missing timestamps leave these comparisons unknown.
-
 ## Synthetic rehearsal versus an actual operational drill
 
 The [fixture matrix](../examples/daily-ops-evidence/README.md) rehearses evidence preparation and checker outcomes. The halted fixture can PASS because it explicitly records a flat, reconciled, acknowledged halt. That does not count as a complete scheduled trading session. Replay comparison checks two supplied local outputs; it does not rerun a strategy or establish that an independent replay produced the copy. Gateway/stop/operator records describe caller observations; the checker does not operate controls or observe their completion independently.
@@ -77,5 +72,3 @@ The [fixture matrix](../examples/daily-ops-evidence/README.md) rehearses evidenc
 An actual operational drill exercises controls and operator response in the intended environment, with measured clocks, authorized inputs, observed subscription/freshness behavior, independent account/order/position/fee reconciliation, demonstrated stop paths, and reviewed incident evidence. The project’s G4 gate still requires 60 complete forward-paper sessions, 20 consecutive passing pre-open checks, daily reconciliation, successful actual drills, and no open severe incident. This synthetic diagnostic supplies none of those operational sessions or independent attestations and **does not close G4**. It authorizes no live route.
 
 The relevant-check option runs the existing gateway durability/process, K0–K3, instrument sequence/feed coverage, portfolio risk replay (including replay/cost/artifact/settlement checks), accounting, risk audit, settlement audit and trial evaluation runners, then builds the JAR, repeats the evidence checks against the package, and runs the synthetic matrix. Generated evidence and logs stay in ignored build/output directories. This is local Java 21 validation, not hosted CI evidence.
-
-`-BuildPackage` runs the focused source checks, build, packaged checks and drill without rerunning the existing suites. On 2026-11-07, 455 focused assertions passed against both source and package; the nine report hashes matched across source, package and separate CLI drill processes. The existing relevant suites passed. See [the verification record](../../research/systems/2026-11-07-daily-operations-evidence-verification.md) for exact identities and scope.
