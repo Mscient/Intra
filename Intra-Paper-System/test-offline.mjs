@@ -47,6 +47,13 @@ async function stage(name, exe, commandArgs, env, cwd) {
   return run;
 }
 const suites = [
+  ['audit.feed.FeedAuditTest', [path.join(root,'feed-audit')]],
+  ['evaluation.hypothesis.HypothesisCardTest', [path.join(project,'..','research','systems','g1-foundations-2026-11-08'), path.join(project,'schemas','hypothesis-card-v1.schema.json'), path.join(root,'hypotheses')]],
+  ['evaluation.portfolio.PortfolioSharpeHacTest', [project]],
+  ['g0.G0CheckerTest', [path.join(root,'g0')]],
+  ['g5.G5AcceptanceTest', [path.join(root,'g5')]],
+  ['permission.coverage.PermissionCoverageTest', [path.join(project,'examples','data-permission-coverage'), path.join(project,'schemas','data-permission-coverage'), path.join(root,'coverage')]],
+  ['simulation.G2ContractTest', [path.join(root,'g2'), path.join(project,'examples','g2-offline','golden.raw')]],
   ['paper.PaperReleaseCandidateTest', [project, path.join(root,'paper-release')]],
   ['paper.PaperRuntimeIntegrationTest', [project, path.join(root,'paper-integration')]],
   ['paper.PaperRuntimeTest', [project, path.join(root,'paper')]],
