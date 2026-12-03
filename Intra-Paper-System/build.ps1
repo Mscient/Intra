@@ -41,6 +41,12 @@ try {
         throw "javac failed with exit code $LASTEXITCODE"
     }
     Remove-Item -LiteralPath $sourceArgumentPath -Force
+    $resourceRoot = Join-Path $projectRoot 'src\main\resources'
+    if (Test-Path -LiteralPath $resourceRoot) {
+        Get-ChildItem -LiteralPath $resourceRoot -Force | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination $classesRootAbsolute -Recurse -Force
+        }
+    }
     $buildCommit = 'unknown'
     $gitCommand = Get-Command git -ErrorAction SilentlyContinue
     if ($gitCommand) {
